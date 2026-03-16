@@ -29,6 +29,34 @@ function makePreview(content, maxWords = 18) {
   return `${small}…`;
 }
 
+function setPromptRating(promptId, rating) {
+  const prompts = getSavedPrompts().map((item) => {
+    if (item.id !== promptId) return item;
+    return { ...item, rating };
+  });
+  savePrompts(prompts);
+  renderPrompts();
+}
+
+function createRatingComponent(currentRating = 0, onSelect) {
+  const ratingEl = document.createElement("div");
+  ratingEl.className = "rating";
+
+  for (let i = 1; i <= 5; i += 1) {
+    const star = document.createElement("button");
+    star.type = "button";
+    star.className = "star" + (i <= currentRating ? " filled" : "");
+    star.setAttribute("aria-label", `Rate ${i} ${i === 1 ? "star" : "stars"}`);
+    star.textContent = "★";
+    star.addEventListener("click", () => {
+      onSelect(i);
+    });
+    ratingEl.appendChild(star);
+  }
+
+  return ratingEl;
+}
+
 function renderPrompts() {
   const prompts = getSavedPrompts();
   cardsContainer.innerHTML = "";
@@ -48,9 +76,19 @@ function renderPrompts() {
     const header = document.createElement("div");
     header.className = "card-header";
 
+    const titleGroup = document.createElement("div");
+    titleGroup.className = "card-title-group";
+
     const title = document.createElement("h3");
     title.className = "card-title";
     title.textContent = prompt.title || "Untitled";
+
+    const rating = createRatingComponent(prompt.rating || 0, (value) => {
+      setPromptRating(prompt.id, value);
+    });
+
+    titleGroup.appendChild(title);
+    titleGroup.appendChild(rating);
 
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
@@ -60,7 +98,7 @@ function renderPrompts() {
       deletePrompt(prompt.id);
     });
 
-    header.appendChild(title);
+    header.appendChild(titleGroup);
     header.appendChild(deleteBtn);
 
     const preview = document.createElement("p");
@@ -105,6 +143,7 @@ function handleSavePrompt(event) {
     title,
     content,
     createdAt: Date.now(),
+    rating: 0,
   };
 
   prompts.unshift(newPrompt);
