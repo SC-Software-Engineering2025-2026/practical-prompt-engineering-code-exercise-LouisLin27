@@ -1,0 +1,265 @@
+/* ---------- Base ---------- */
+:root {
+  --bg: #0b1220;
+  --panel: rgba(255, 255, 255, 0.08);
+  --panel-strong: rgba(255, 255, 255, 0.14);
+  --text: #f6f7fb;
+  --muted: rgba(246, 247, 251, 0.7);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #55b4ff;
+  --accent-2: #00d1b2;
+  --danger: #ff5c5c;
+  --shadow: 0 14px 50px rgba(0, 0, 0, 0.35);
+  --radius: 14px;
+  --font:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --max-width: 960px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(
+    circle at top,
+    #0f1a2c 0%,
+    #05081a 65%,
+    #030513 100%
+  );
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+/* ---------- Layout ---------- */
+.app-header {
+  padding: 1.35rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5, 10, 21, 0.66);
+  backdrop-filter: blur(10px);
+}
+
+.header-content {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.form-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  margin-bottom: 2.5rem;
+}
+
+.cards-section {
+  width: 100%;
+}
+
+.cards-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.cards-header h2 {
+  font-size: 1.35rem;
+}
+
+.subtle {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.2rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  border: 1px dashed rgba(246, 247, 251, 0.35);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+}
+
+.app-footer {
+  padding: 1.1rem 1.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: rgba(246, 247, 251, 0.66);
+}
+
+/* ---------- Form ---------- */
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 1.25rem;
+}
+
+label {
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: rgba(246, 247, 251, 0.85);
+}
+
+input,
+textarea {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  padding: 0.85rem 0.9rem;
+  outline: none;
+  transition:
+    border 140ms ease,
+    box-shadow 140ms ease;
+}
+
+input:focus,
+textarea:focus {
+  border-color: rgba(85, 180, 255, 0.9);
+  box-shadow: 0 0 0 3px rgba(85, 180, 255, 0.18);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 8.5rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.8rem 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #0b1220;
+  box-shadow: 0 12px 30px rgba(0, 209, 178, 0.22);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 38px rgba(0, 209, 178, 0.24);
+}
+
+.btn-danger {
+  background: rgba(255, 92, 92, 0.14);
+  border: 1px solid rgba(255, 92, 92, 0.35);
+  color: #ffdddd;
+}
+
+.btn-danger:hover {
+  background: rgba(255, 92, 92, 0.22);
+  transform: translateY(-1px);
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.25rem 1.4rem;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.card-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.card-preview {
+  color: rgba(246, 247, 251, 0.8);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-meta {
+  font-size: 0.8rem;
+  letter-spacing: 0.4px;
+  color: rgba(246, 247, 251, 0.5);
+}
+
+@media (max-width: 500px) {
+  .app-main {
+    padding: 1.6rem 1rem 2.5rem;
+  }
+
+  .form-section {
+    padding: 1.4rem;
+  }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prompt Library</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-content">
+        <h1>Prompt Library</h1>
+        <p>Save and manage your prompts locally in the browser.</p>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="form-section">
+        <form id="prompt-form" autocomplete="off">
+          <div class="form-row">
+            <label for="prompt-title">Title</label>
+            <input
+              id="prompt-title"
+              name="title"
+              type="text"
+              required
+              maxlength="100"
+              placeholder="e.g. Product launch copy"
+            />
+          </div>
+
+          <div class="form-row">
+            <label for="prompt-content">Prompt</label>
+            <textarea
+              id="prompt-content"
+              name="content"
+              required
+              rows="6"
+              placeholder="Write your prompt here..."
+            ></textarea>
+          </div>
+
+          <div class="form-row actions">
+            <button type="submit" class="btn btn-primary" id="save-prompt">
+              Save Prompt
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="cards-section">
+        <div class="cards-header">
+          <h2>Saved Prompts</h2>
+          <p class="subtle">Your prompts are stored locally in your browser.</p>
+        </div>
+
+        <div id="prompt-cards" class="card-grid" aria-live="polite"></div>
+
+        <div id="empty-state" class="empty-state">
+          <p>No saved prompts yet. Add one using the form above.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>Built with HTML, CSS, and JavaScript · LocalStorage</small>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

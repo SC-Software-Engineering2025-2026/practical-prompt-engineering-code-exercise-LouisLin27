@@ -1,0 +1,120 @@
+const STORAGE_KEY = "promptLibrary.prompts";
+
+const form = document.getElementById("prompt-form");
+const titleInput = document.getElementById("prompt-title");
+const contentInput = document.getElementById("prompt-content");
+const cardsContainer = document.getElementById("prompt-cards");
+const emptyState = document.getElementById("empty-state");
+
+function getSavedPrompts() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.warn("Failed to parse saved prompts", err);
+    return [];
+  }
+}
+
+function savePrompts(prompts) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(prompts));
+}
+
+function makePreview(content, maxWords = 18) {
+  const words = content.trim().split(/\s+/);
+  if (words.length <= maxWords) return content.trim();
+  const small = words.slice(0, maxWords).join(" ");
+  return `${small}…`;
+}
+
+function renderPrompts() {
+  const prompts = getSavedPrompts();
+  cardsContainer.innerHTML = "";
+
+  if (prompts.length === 0) {
+    emptyState.style.display = "block";
+    return;
+  }
+
+  emptyState.style.display = "none";
+
+  prompts.forEach((prompt) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.setAttribute("data-id", prompt.id);
+
+    const header = document.createElement("div");
+    header.className = "card-header";
+
+    const title = document.createElement("h3");
+    title.className = "card-title";
+    title.textContent = prompt.title || "Untitled";
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn btn-danger";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => {
+      deletePrompt(prompt.id);
+    });
+
+    header.appendChild(title);
+    header.appendChild(deleteBtn);
+
+    const preview = document.createElement("p");
+    preview.className = "card-preview";
+    preview.textContent = makePreview(prompt.content || "");
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+    meta.textContent = `Saved ${new Date(prompt.createdAt).toLocaleString()}`;
+
+    card.appendChild(header);
+    card.appendChild(preview);
+    card.appendChild(meta);
+
+    cardsContainer.appendChild(card);
+  });
+}
+
+function clearForm() {
+  titleInput.value = "";
+  contentInput.value = "";
+  titleInput.focus();
+}
+
+function deletePrompt(id) {
+  const prompts = getSavedPrompts().filter((item) => item.id !== id);
+  savePrompts(prompts);
+  renderPrompts();
+}
+
+function handleSavePrompt(event) {
+  event.preventDefault();
+
+  const title = titleInput.value.trim();
+  const content = contentInput.value.trim();
+  if (!title || !content) return;
+
+  const prompts = getSavedPrompts();
+
+  const newPrompt = {
+    id: `p_${Date.now()}`,
+    title,
+    content,
+    createdAt: Date.now(),
+  };
+
+  prompts.unshift(newPrompt);
+  savePrompts(prompts);
+  renderPrompts();
+  clearForm();
+}
+
+form.addEventListener("submit", handleSavePrompt);
+
+window.addEventListener("load", () => {
+  renderPrompts();
+});
