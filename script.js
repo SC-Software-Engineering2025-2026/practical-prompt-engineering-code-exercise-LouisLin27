@@ -38,6 +38,15 @@ function setPromptRating(promptId, rating) {
   renderPrompts();
 }
 
+function setPromptNote(promptId, note) {
+  const prompts = getSavedPrompts().map((item) => {
+    if (item.id !== promptId) return item;
+    return { ...item, note };
+  });
+  savePrompts(prompts);
+  renderPrompts();
+}
+
 function createRatingComponent(currentRating = 0, onSelect) {
   const ratingEl = document.createElement("div");
   ratingEl.className = "rating";
@@ -105,12 +114,53 @@ function renderPrompts() {
     preview.className = "card-preview";
     preview.textContent = makePreview(prompt.content || "");
 
+    const noteSection = document.createElement("div");
+    noteSection.className = "note-section";
+
+    const noteLabel = document.createElement("label");
+    noteLabel.className = "note-label";
+    noteLabel.textContent = "Notes";
+
+    const noteInput = document.createElement("textarea");
+    noteInput.className = "note-input";
+    noteInput.rows = 3;
+    noteInput.value = prompt.note || "";
+    noteInput.placeholder = "Add notes about this prompt...";
+
+    const noteActions = document.createElement("div");
+    noteActions.className = "note-actions";
+
+    const saveNoteBtn = document.createElement("button");
+    saveNoteBtn.type = "button";
+    saveNoteBtn.className = "btn btn-primary";
+    saveNoteBtn.textContent = "Save Note";
+    saveNoteBtn.addEventListener("click", () => {
+      setPromptNote(prompt.id, noteInput.value.trim());
+    });
+
+    const deleteNoteBtn = document.createElement("button");
+    deleteNoteBtn.type = "button";
+    deleteNoteBtn.className = "btn btn-danger";
+    deleteNoteBtn.textContent = "Delete Note";
+    deleteNoteBtn.addEventListener("click", () => {
+      noteInput.value = "";
+      setPromptNote(prompt.id, "");
+    });
+
+    noteActions.appendChild(saveNoteBtn);
+    noteActions.appendChild(deleteNoteBtn);
+
+    noteSection.appendChild(noteLabel);
+    noteSection.appendChild(noteInput);
+    noteSection.appendChild(noteActions);
+
     const meta = document.createElement("div");
     meta.className = "card-meta";
     meta.textContent = `Saved ${new Date(prompt.createdAt).toLocaleString()}`;
 
     card.appendChild(header);
     card.appendChild(preview);
+    card.appendChild(noteSection);
     card.appendChild(meta);
 
     cardsContainer.appendChild(card);
@@ -144,6 +194,7 @@ function handleSavePrompt(event) {
     content,
     createdAt: Date.now(),
     rating: 0,
+    note: "",
   };
 
   prompts.unshift(newPrompt);
