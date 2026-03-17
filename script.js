@@ -2,6 +2,7 @@ const STORAGE_KEY = "promptLibrary.prompts";
 
 const form = document.getElementById("prompt-form");
 const titleInput = document.getElementById("prompt-title");
+const modelInput = document.getElementById("prompt-model");
 const contentInput = document.getElementById("prompt-content");
 const cardsContainer = document.getElementById("prompt-cards");
 const emptyState = document.getElementById("empty-state");
@@ -10,8 +11,59 @@ function getSavedPrompts() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
+
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.map((item) => {
+      if (!item || typeof item !== "object") return item;
+
+      // Upgrade old prompt objects to include metadata.
+      const hasValidMetadata =
+        item.metadata &&
+        typeof item.metadata === "object" &&
+        isValidIsoString(item.metadata.createdAt);
+
+      if (hasValidMetadata) {
+        return item;
+      }
+
+      const createdAtIso = (() => {
+        if (
+          item.createdAt &&
+          typeof item.createdAt === "string" &&
+          isValidIsoString(item.createdAt)
+        ) {
+          return item.createdAt;
+        }
+        if (typeof item.createdAt === "number") {
+          const date = new Date(item.createdAt);
+          if (!Number.isNaN(date.getTime())) return date.toISOString();
+        }
+        return new Date().toISOString();
+      })();
+
+      const modelName = (item.metadata && item.metadata.model) || "default";
+      const content = typeof item.content === "string" ? item.content : "";
+
+      const tokenEstimate = (() => {
+        try {
+          return estimateTokens(content, false);
+        } catch (_err) {
+          return { min: 0, max: 0, confidence: "low" };
+        }
+      })();
+
+      return {
+        ...item,
+        metadata: {
+          model: modelName,
+          createdAt: createdAtIso,
+          updatedAt: createdAtIso,
+          tokenEstimate,
+        },
+      };
+    });
   } catch (err) {
     console.warn("Failed to parse saved prompts", err);
     return [];
@@ -29,10 +81,99 @@ function makePreview(content, maxWords = 18) {
   return `${small}…`;
 }
 
+function isValidIsoString(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+}
+
+function estimateTokens(text, isCode) {
+  if (typeof text !== "string") {
+    throw new Error("estimateTokens: text must be a string.");
+  }
+
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+  const charCount = text.length;
+
+  let min = 0.75 * wordCount;
+  let max = 0.25 * charCount;
+
+  if (isCode) {
+    min *= 1.3;
+    max *= 1.3;
+  }
+
+  const tokenEstimate = {
+    min: Math.round(min),
+    max: Math.round(max),
+    confidence: "high",
+  };
+
+  const avg = (tokenEstimate.min + tokenEstimate.max) / 2;
+  if (avg > 5000) {
+    tokenEstimate.confidence = "low";
+  } else if (avg > 1000) {
+    tokenEstimate.confidence = "medium";
+  }
+
+  return tokenEstimate;
+}
+
+function trackModel(modelName, content) {
+  if (typeof modelName !== "string" || !modelName.trim()) {
+    throw new Error("trackModel: modelName must be a non-empty string.");
+  }
+  if (modelName.length > 100) {
+    throw new Error("trackModel: modelName must be 100 characters or less.");
+  }
+  if (typeof content !== "string") {
+    throw new Error("trackModel: content must be a string.");
+  }
+
+  const now = new Date().toISOString();
+  const tokenEstimate = estimateTokens(content, false);
+
+  return {
+    model: modelName.trim(),
+    createdAt: now,
+    updatedAt: now,
+    tokenEstimate,
+  };
+}
+
+function updateTimestamps(metadata) {
+  if (!metadata || typeof metadata !== "object") {
+    throw new Error("updateTimestamps: metadata must be an object.");
+  }
+
+  if (!isValidIsoString(metadata.createdAt)) {
+    throw new Error(
+      "updateTimestamps: createdAt must be a valid ISO 8601 string.",
+    );
+  }
+
+  const updatedAt = new Date().toISOString();
+
+  if (new Date(updatedAt) < new Date(metadata.createdAt)) {
+    throw new Error("updateTimestamps: updatedAt cannot be before createdAt.");
+  }
+
+  return { ...metadata, updatedAt };
+}
+
 function setPromptRating(promptId, rating) {
   const prompts = getSavedPrompts().map((item) => {
     if (item.id !== promptId) return item;
-    return { ...item, rating };
+    const updated = { ...item, rating };
+    if (item.metadata) {
+      try {
+        updated.metadata = updateTimestamps(item.metadata);
+      } catch (err) {
+        console.warn("Failed to update metadata timestamps", err);
+      }
+    }
+    return updated;
   });
   savePrompts(prompts);
   renderPrompts();
@@ -41,7 +182,15 @@ function setPromptRating(promptId, rating) {
 function setPromptNote(promptId, note) {
   const prompts = getSavedPrompts().map((item) => {
     if (item.id !== promptId) return item;
-    return { ...item, note };
+    const updated = { ...item, note };
+    if (item.metadata) {
+      try {
+        updated.metadata = updateTimestamps(item.metadata);
+      } catch (err) {
+        console.warn("Failed to update metadata timestamps", err);
+      }
+    }
+    return updated;
   });
   savePrompts(prompts);
   renderPrompts();
@@ -77,7 +226,13 @@ function renderPrompts() {
 
   emptyState.style.display = "none";
 
-  prompts.forEach((prompt) => {
+  const sortedPrompts = [...prompts].sort((a, b) => {
+    const aDate = new Date(a.metadata?.createdAt || a.createdAt || 0).getTime();
+    const bDate = new Date(b.metadata?.createdAt || b.createdAt || 0).getTime();
+    return bDate - aDate;
+  });
+
+  sortedPrompts.forEach((prompt) => {
     const card = document.createElement("article");
     card.className = "card";
     card.setAttribute("data-id", prompt.id);
@@ -154,9 +309,44 @@ function renderPrompts() {
     noteSection.appendChild(noteInput);
     noteSection.appendChild(noteActions);
 
+    const metadata = prompt.metadata || {};
+    const modelName = metadata.model || "(unknown model)";
+    const createdAtLabel = isValidIsoString(metadata.createdAt)
+      ? new Date(metadata.createdAt).toLocaleString()
+      : "Unknown";
+    const updatedAtLabel = isValidIsoString(metadata.updatedAt)
+      ? new Date(metadata.updatedAt).toLocaleString()
+      : createdAtLabel;
+
+    const tokenEstimate = metadata.tokenEstimate || {
+      min: 0,
+      max: 0,
+      confidence: "low",
+    };
+
     const meta = document.createElement("div");
     meta.className = "card-meta";
-    meta.textContent = `Saved ${new Date(prompt.createdAt).toLocaleString()}`;
+
+    const modelRow = document.createElement("div");
+    modelRow.className = "meta-row";
+    modelRow.textContent = `Model: ${modelName}`;
+
+    const timeRow = document.createElement("div");
+    timeRow.className = "meta-row";
+    timeRow.textContent = `Created: ${createdAtLabel} · Updated: ${updatedAtLabel}`;
+
+    const tokenRow = document.createElement("div");
+    tokenRow.className = "meta-row";
+    tokenRow.innerHTML = `Tokens: ${tokenEstimate.min}–${tokenEstimate.max} `;
+
+    const confidenceEl = document.createElement("span");
+    confidenceEl.className = `token-confidence token-${tokenEstimate.confidence}`;
+    confidenceEl.textContent = tokenEstimate.confidence;
+    tokenRow.appendChild(confidenceEl);
+
+    meta.appendChild(modelRow);
+    meta.appendChild(timeRow);
+    meta.appendChild(tokenRow);
 
     card.appendChild(header);
     card.appendChild(preview);
@@ -169,6 +359,7 @@ function renderPrompts() {
 
 function clearForm() {
   titleInput.value = "";
+  modelInput.value = "";
   contentInput.value = "";
   titleInput.focus();
 }
@@ -182,25 +373,32 @@ function deletePrompt(id) {
 function handleSavePrompt(event) {
   event.preventDefault();
 
-  const title = titleInput.value.trim();
-  const content = contentInput.value.trim();
-  if (!title || !content) return;
+  try {
+    const title = titleInput.value.trim();
+    const modelName = modelInput.value.trim();
+    const content = contentInput.value.trim();
+    if (!title || !modelName || !content) return;
 
-  const prompts = getSavedPrompts();
+    const metadata = trackModel(modelName, content);
 
-  const newPrompt = {
-    id: `p_${Date.now()}`,
-    title,
-    content,
-    createdAt: Date.now(),
-    rating: 0,
-    note: "",
-  };
+    const prompts = getSavedPrompts();
 
-  prompts.unshift(newPrompt);
-  savePrompts(prompts);
-  renderPrompts();
-  clearForm();
+    const newPrompt = {
+      id: `p_${Date.now()}`,
+      title,
+      content,
+      rating: 0,
+      note: "",
+      metadata,
+    };
+
+    prompts.unshift(newPrompt);
+    savePrompts(prompts);
+    renderPrompts();
+    clearForm();
+  } catch (err) {
+    console.error("Failed to save prompt", err);
+  }
 }
 
 form.addEventListener("submit", handleSavePrompt);

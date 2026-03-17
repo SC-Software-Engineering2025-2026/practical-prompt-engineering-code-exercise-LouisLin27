@@ -334,6 +334,33 @@ textarea {
   font-size: 0.8rem;
   letter-spacing: 0.4px;
   color: rgba(246, 247, 251, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.meta-row {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.token-confidence {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.token-high {
+  color: #70ff8c;
+}
+
+.token-medium {
+  color: #ffe07a;
+}
+
+.token-low {
+  color: #ff6f6f;
 }
 
 @media (max-width: 500px) {
